@@ -185,4 +185,4 @@ The four setups compared in the paper:
 
 ## Acknowledgements
 
-Originally based on master's students' work.
+Originally based on [master's students' work](https://odr.chalmers.se/items/58cdf5df-8dd4-45a9-ac7f-33b163d9ec81).
