@@ -179,37 +179,10 @@ The four setups compared in the paper:
 
 `fabric/test_experiment1.ipynb` documents and runs the higher-frequency monitoring experiment on a three-VM [FABRIC](https://fabric-testbed.net) slice (llama.cpp RPC inference across two workers). It assumes an existing slice and a FABRIC account configured for `fablib`; the notebook describes the testbed, the measurement protocol and the reported results.
 
-## Project structure
-
-```
-.
-├── cmd/
-│   ├── server/        # Server proxy entry point
-│   ├── node/          # Single node proxy entry point
-│   ├── nodespawner/   # Spawns N node proxies + test clients for experiments
-│   └── testclient/    # Standalone test client (dataset → /metrics)
-├── internal/
-│   ├── server/        # Server proxy: Prometheus scrape handling, prediction, node handling
-│   ├── node/          # Node proxy: scrape loop, model context, dynamic ε, metric priority
-│   ├── models/        # Prediction models (PLA, SA, LMS)
-│   ├── proto/         # Node ↔ server protocol, message types, TCP/UDP servers
-│   ├── metrics/       # Prometheus metric types and conversion
-│   ├── pipcfg/        # pipconfig.json loading
-│   └── utils/         # Data structures, storage, file / test output helpers
-├── test/              # Test client and simulation run scripts
-├── deploy/            # Raspberry Pi FL testbed scripts (Fig. 4)
-├── fabric/            # FABRIC inference experiment notebook (Fig. 5)
-├── Dockerfile         # Builds any component via the COMPONENT_PATH build arg
-├── compose.yaml       # Full system: nodes + server proxy + Prometheus
-├── composeBaseline.yaml
-├── prometheusDocker.yml    # Prometheus config scraping via the server proxy
-└── prometheusBaseline.yml  # Prometheus config scraping targets directly
-```
-
 ## References
 
 [1] R. Duvignau, M. Papatriantafilou, K. Peratinos, E. Nordström, P. Nyman. *Continuous Distributed Monitoring in the Evolved Packet Core*. Proc. of the 13th ACM International Conference on Distributed and Event-based Systems (DEBS), 2019, pp. 187–192.
 
 ## Acknowledgements
 
-Originally based on [AlbinHal/prometheus-in-practice](https://github.com/AlbinHal/prometheus-in-practice).
+Originally based on master's students' work.
