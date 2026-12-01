@@ -40,7 +40,7 @@ The Raspberry Pi scripts also use the IP addresses of our testbed (`192.168.50.1
 
 ## Datasets
 
-Datasets are **not** included in this repository. The simulation replays the Ericsson dataset [1]; place it at `datasets/ericsson/cpu.csv` (one column per node). The test client also supports `geolife`, `intelLab` and `ucr` if the corresponding files are placed under `datasets/`.
+The simulation replays the Ericsson dataset [1]; place it at `datasets/ericsson/cpu.csv` (one column per node). 
 
 ## Quick start (simulation)
 
