@@ -1,0 +1,45 @@
+[
+    {
+        "name": "go_memstats_alloc_bytes_total",
+        "help": "Total number of bytes allocated in heap until now, even if released already. Equals to /gc/heap/allocs:bytes.",
+        "type": "COUNTER",
+        "metrics": [
+            {
+                "value": "2.499567512e+09"
+            }
+        ]
+    },
+    {
+        "name": "node_cpu_guest_seconds_total",
+        "help": "Seconds the CPUs spent in guests (VMs) for each mode.",
+        "type": "COUNTER",
+        "metrics": [
+            {
+                "labels": {
+                    "cpu": "0",
+                    "mode": "nice"
+                },
+                "value": "0"
+            }
+        ]
+    },
+    {
+        "name": "node_cpu_scaling_frequency_hertz",
+        "help": "Current scaled CPU thread frequency in hertz.",
+        "type": "GAUGE",
+        "metrics": [
+            {
+                "labels": {
+                    "cpu": "0"
+                },
+                "value": "5.460767e+09"
+            },
+            {
+                "labels": {
+                    "cpu": "1"
+                },
+                "value": "4.197242e+09"
+            }
+        ]
+    }
+]

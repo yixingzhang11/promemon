@@ -1,0 +1,33 @@
+global:
+  scrape_interval:     1s
+
+  external_labels:
+    monitor: 'codelab-monitor'
+
+scrape_configs:
+  - job_name: 'node-fast'
+    scrape_interval: 1s
+    params:
+      collect[]:
+        - cpu
+        - meminfo
+    static_configs:
+      - targets: ['192.168.50.12:9100', '192.168.50.13:9100', '192.168.50.14:9100', '192.168.50.15:9100']
+    # metric_relabel_configs:
+    #   - source_labels: [__name__]
+    #     regex: 'node_cpu_.*|node_memory_.*'
+    #     action: keep
+
+  - job_name: 'node-slow'
+    scrape_interval: 5s
+    params:
+      exclude[]:
+        - cpu
+        - meminfo
+    static_configs:
+      - targets: ['192.168.50.12:9100', '192.168.50.13:9100', '192.168.50.14:9100', '192.168.50.15:9100']
+    # metric_relabel_configs:
+    #   - source_labels: [__name__]
+    #     regex: 'node_cpu_.*|node_memory_.*'
+    #     action: drop
+

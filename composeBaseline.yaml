@@ -1,0 +1,49 @@
+services:
+
+  nodes:
+    build:
+      context: .
+      args:
+        COMPONENT_PATH: cmd/nodespawner/main.go
+
+    environment:
+      - DATASETS_PATH=/app/datasets
+      - SERVICE_DISCOVERY_FILE=/app/output/services.json
+      - PIP_CONFIG_PATH=/config/pipconfig.json
+    container_name: nodes
+    network_mode: "host"
+    volumes:
+      - ./datasets:/app/datasets
+      - ./test/testoutput:/app/output
+      - ./:/config
+
+  prometheus:
+    network_mode: "host"
+    image: prom/prometheus
+    container_name: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheusBaseline.yml'
+    restart: unless-stopped
+    volumes:
+      - ./:/etc/prometheus
+      - ./test/testoutput:/app/output
+
+
+# PUT NODES, CLIENTS AND PROMETHEUS here.
+# Launch with docker compose up.
+# Send SIGINT with: docker compose kill -s SIGINT 
+#  node-1:
+#    build:
+#      context: .
+#      args:
+#        COMPONENT_PATH: node
+#    environment:
+#      SERVER_ADDRESS=server:8080
+#    depends_on:
+#      server
+#    networks:
+#    - cluster-net
+
+#networks:
+#  cluster-net:
+#    driver: bridge

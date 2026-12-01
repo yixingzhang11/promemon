@@ -1,0 +1,16 @@
+global:
+  scrape_interval:     1s 
+
+  external_labels:
+    monitor: 'codelab-monitor'
+
+scrape_configs:
+  - job_name: 'node'
+    proxy_url: 'http://host.docker.internal:8081'
+    static_configs:
+      - targets: ['192.168.50.12:8080', '192.168.50.13:8080','192.168.50.14:8080','192.168.50.15:8080']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'go_gc_duration_seconds'
+        action: drop
+

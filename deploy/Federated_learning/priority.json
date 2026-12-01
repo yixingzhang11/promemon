@@ -1,0 +1,4 @@
+[
+  {"Pattern": "^node_cpu_", "Multiplier": 1},
+  {"Pattern": "^node_memory_", "Multiplier": 1}
+]

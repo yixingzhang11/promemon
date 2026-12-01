@@ -1,0 +1,5 @@
+{
+    "ADDRESS_SCRAPE_ENDPOINT": "http://localhost:8080",
+    "ADDRESS_PROXY_NODE": "http://localhost:8085",
+    "ADDRESS_PROXY_SERVER" : "http://localhost:8081"
+}
