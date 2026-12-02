@@ -177,7 +177,7 @@ The four setups compared in the paper:
 
 ### Inference on FABRIC (Fig. 5)
 
-`fabric/test_experiment1.ipynb` documents and runs the higher-frequency monitoring experiment on a three-VM [FABRIC](https://fabric-testbed.net) slice (llama.cpp RPC inference across two workers). It assumes an existing slice and a FABRIC account configured for `fablib`; the notebook describes the testbed, the measurement protocol and the reported results.
+`fabric/test_experiment1.ipynb` describes the parameters and procedure for the higher-frequency monitoring experiment on three [FABRIC](https://fabric-testbed.net) VMs (llama.cpp RPC inference across two workers). It includes optional slice allocation and a software-preparation checklist. Run it in a FABRIC Python notebook environment with configured `fablib` credentials. Keep `fabric/experiment1.py` and `fabric/experiment1_remote/` alongside the notebook; they contain the reusable runner and readable remote measurement helpers.
 
 ## References
 
