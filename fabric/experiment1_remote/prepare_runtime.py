@@ -11,92 +11,8 @@ import subprocess
 import sys
 
 BASE = Path('/home/ubuntu/promemon-monitoring')
-IMPORT = 'github.com/AlbinHal/prometheus-in-practice/internal/experimentstats'
+STATS_SOURCE = Path(__file__).with_name('experimentstats.go')
 
-GO_STATS = r'''
-package experimentstats
-
-import (
-    "encoding/json"
-    "log"
-    "net"
-    "net/http"
-    "os"
-    "sync"
-    "time"
-)
-
-type UpdateEvent struct {
-    Host string `json:"host"`
-    Round int `json:"round"`
-    ReceivedUnixNs int64 `json:"received_unix_ns"`
-    AppliedUnixNs int64 `json:"applied_unix_ns"`
-    MetricUpdates int `json:"metric_updates"`
-}
-type Snapshot struct {
-    SnapshotUnixNs int64 `json:"snapshot_unix_ns"`
-    CollectionAttempts uint64 `json:"collection_attempts"`
-    CollectionSuccess uint64 `json:"collection_success"`
-    CollectionFailures uint64 `json:"collection_failures"`
-    CollectionTotalNs int64 `json:"collection_total_ns"`
-    CollectionMaxNs int64 `json:"collection_max_ns"`
-    ModelRounds uint64 `json:"model_rounds"`
-    ModelTotalNs int64 `json:"model_total_ns"`
-    ModelMaxNs int64 `json:"model_max_ns"`
-    ModelOverruns uint64 `json:"model_overruns"`
-    SendSuccess uint64 `json:"send_success"`
-    SendFailures uint64 `json:"send_failures"`
-    Events []UpdateEvent `json:"events"`
-    EventOverflow uint64 `json:"event_overflow"`
-}
-var mu sync.Mutex
-var state Snapshot
-
-func Collection(start time.Time, success bool) {
-    elapsed := time.Since(start).Nanoseconds()
-    mu.Lock(); defer mu.Unlock()
-    state.CollectionAttempts++
-    if success { state.CollectionSuccess++ } else { state.CollectionFailures++ }
-    state.CollectionTotalNs += elapsed
-    if elapsed > state.CollectionMaxNs { state.CollectionMaxNs = elapsed }
-}
-func Model(start time.Time, intervalMs int) {
-    elapsed := time.Since(start).Nanoseconds()
-    mu.Lock(); defer mu.Unlock()
-    state.ModelRounds++; state.ModelTotalNs += elapsed
-    if elapsed > state.ModelMaxNs { state.ModelMaxNs = elapsed }
-    if elapsed > int64(intervalMs)*int64(time.Millisecond) { state.ModelOverruns++ }
-}
-func Sent(success bool) {
-    mu.Lock(); defer mu.Unlock()
-    if success { state.SendSuccess++ } else { state.SendFailures++ }
-}
-func Update(host string, round int, count int, received time.Time) {
-    event := UpdateEvent{host, round, received.UnixNano(), time.Now().UnixNano(), count}
-    mu.Lock(); defer mu.Unlock()
-    if len(state.Events) < 100000 {
-        state.Events = append(state.Events, event)
-    } else { state.EventOverflow++ }
-}
-func Handle(w http.ResponseWriter, r *http.Request) {
-    mu.Lock()
-    copy := state
-    copy.Events = append([]UpdateEvent(nil), state.Events...)
-    mu.Unlock()
-    copy.SnapshotUnixNs = time.Now().UnixNano()
-    w.Header().Set("Content-Type", "application/json")
-    _ = json.NewEncoder(w).Encode(copy)
-}
-func StartAgent() {
-    address := os.Getenv("PROMEMON_EXPERIMENT_STATS_ADDR")
-    if address == "" { return }
-    listener, err := net.Listen("tcp", address)
-    if err != nil { log.Fatal(err) }
-    mux := http.NewServeMux()
-    mux.HandleFunc("GET /experiment/stats", Handle)
-    go func() { _ = http.Serve(listener, mux) }()
-}
-'''
 
 
 def replace_once(text, old, new, filename):
@@ -106,11 +22,15 @@ def replace_once(text, old, new, filename):
 
 
 def patch_source(root):
+    # Use the module declared by the public checkout, including if it is renamed later.
+    module = next(line.split()[1] for line in (root / 'go.mod').read_text().splitlines()
+                  if line.startswith('module '))
+    stats_import = module + '/internal/experimentstats'
     def edit(relative, replacements, add_import=False):
         p = root / relative
         text = p.read_text()
         if add_import:
-            text = replace_once(text, 'import (', 'import (\n\t"' + IMPORT + '"', relative)
+            text = replace_once(text, 'import (', 'import (\n\t"' + stats_import + '"', relative)
         for old, new in replacements:
             text = replace_once(text, old, new, relative)
         p.write_text(text)
@@ -160,7 +80,7 @@ def patch_source(root):
     ])
     path = root / 'internal/experimentstats'
     path.mkdir()
-    (path / 'stats.go').write_text(GO_STATS)
+    shutil.copyfile(STATS_SOURCE, path / 'stats.go')
 
 
 def prepare(base=BASE):
@@ -171,10 +91,11 @@ def prepare(base=BASE):
         temp.write_text(json.dumps(data, indent=2))
         temp.replace(status_path)
     try:
-        source = base / 'promemon-src'
+        source = base / 'promemon-public-src'
         source_files = [source / 'go.mod', source / 'go.sum']
         source_files += sorted((source / 'internal').rglob('*.go')) + sorted((source / 'cmd').rglob('*.go'))
         digest = hashlib.sha256(Path(__file__).read_bytes())
+        digest.update(STATS_SOURCE.read_bytes())
         for p in source_files:
             digest.update(str(p.relative_to(source)).encode())
             digest.update(p.read_bytes())
@@ -207,7 +128,11 @@ def prepare(base=BASE):
             status(state='running', stage='building ' + part)
             subprocess.check_call([str(go), 'build', '-p', '2', '-o', str(destination / ('promemon-' + part)),
                                    './cmd/' + part], cwd=tree, env=env)
-        result = dict(build_id=build_id, node=str(destination / 'promemon-node'),
+        git_commit = subprocess.check_output(
+            ['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+        git_origin = subprocess.check_output(
+            ['git', '-C', str(source), 'remote', 'get-url', 'origin'], text=True).strip()
+        result = dict(build_id=build_id, checkout_commit=git_commit, checkout_origin=git_origin, node=str(destination / 'promemon-node'),
                       server=str(destination / 'promemon-server'), source_sha256=digest.hexdigest(),
                       millisecond_timer=True, lightweight_stats=True, per_metric_diagnostic_logging=False)
         manifest_path.write_text(json.dumps(result, indent=2))

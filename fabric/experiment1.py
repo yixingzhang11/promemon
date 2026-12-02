@@ -17,6 +17,40 @@ import tempfile
 import time
 import uuid
 
+
+def install_software(nodes, names, action, settings=None, addresses=None):
+    """Install one software group on selected VMs, retaining a log for every step.
+
+    This is separate from measurement and can be run before creating Experiment1.
+    Edit experiment1_remote/install.py for the underlying commands.
+    """
+    source = Path(__file__).parent / 'experiment1_remote/install.py'
+    base = '/home/ubuntu/promemon-monitoring'
+    for name in names:
+        print(f'{name}: installing {action} (downloads/builds may take several minutes)', flush=True)
+        nodes[name].execute('mkdir -p ' + shlex.quote(base), quiet=True)
+        remote = base + '/install.py'
+        nodes[name].upload_file(local_file_path=str(source), remote_file_path=remote)
+        config = dict(settings or {}, action=action, name=name)
+        if addresses is not None:
+            config['ip'] = addresses[name]
+        logfile = base + '/install-' + action + '.log'
+        command = (
+            'python3 -u ' + shlex.quote(remote) + ' ' + shlex.quote(json.dumps(config))
+            + ' > ' + shlex.quote(logfile) + ' 2>&1; '
+            + 'install_status=$?; tail -n 25 ' + shlex.quote(logfile) + '; exit "$install_status"'
+        )
+        stdout, stderr = nodes[name].execute(command, quiet=True, retry=1, timeout=3600)
+        matches = [line[len('RESULT_JSON='):] for line in stdout.splitlines()
+                   if line.startswith('RESULT_JSON=')]
+        if not matches:
+            raise RuntimeError(f'{name}: {action} failed; inspect {logfile}\n{stdout}\n{stderr}')
+        result = json.loads(matches[-1])
+        print(f'READY: {name} / {action}; log: {logfile}', flush=True)
+        if action == 'frontend':
+            print('Promemon checkout:', result['promemon_origin'], result['promemon_commit'], flush=True)
+
+
 @dataclass
 class Parameters:
     blocks: int = 3
@@ -198,6 +232,7 @@ class Experiment1:
                         'phase.py': self.phase_script,
                         'test_experiment1_prometheus.py': self.base + '/test_experiment1_prometheus.py',
                         'prepare_runtime.py': self.base + '/prepare_runtime.py',
+                        'experimentstats.go': self.base + '/experimentstats.go',
                     },
                 )
             self.remote_python(

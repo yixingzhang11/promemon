@@ -57,3 +57,7 @@ node_exporter-*.tar.gz
 output/
 *.log
 *.png
+# Python/Jupyter generated files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
